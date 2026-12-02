@@ -70,10 +70,17 @@ mutable struct SiteState
     sites::Vector{MessageObservable{AbstractMessage}}
     # the last edge, by index, whose inbound message is not clamped: its site starts a round
     last_dynamic::Int
+    # how many mappings wait, hold a pending message, or have a static site, kept as each changes,
+    # so that `refresh_waiting!`, `flush_pending!` and `refresh_static!` skip their scan of every
+    # mapping when no other one needs it: with a scan per site, a variable of a few thousand edges
+    # spent most of an iteration there
+    waiting::Int
+    pending::Int
+    static::Int
 end
 
 SiteState(sites::Vector{MessageObservable{AbstractMessage}}) =
-    SiteState(nothing, fill(false, length(sites)), 0, Any[], sites, 0)
+    SiteState(nothing, fill(false, length(sites)), 0, Any[], sites, 0, 0, 0, 0)
 
 function mark!(state::SiteState, index, present::Bool)
     state.present[index] == present && return nothing
@@ -139,7 +146,8 @@ SiteMapping(policy, variable, index, callbacks, chain, state = SiteState(chain.i
     SiteMapping(policy, variable, index, callbacks, chain, state, nothing, Message(missing, false, true), nothing, false, nothing, nothing, false)
 
 function (mapping::SiteMapping)(inbound)
-    mapping.arrived, mapping.pending = inbound, nothing
+    mapping.arrived = inbound
+    set_pending!(mapping, nothing)
     message = as_message(inbound)
     state, index = mapping.state, mapping.index
     if !is_clamped(message)
@@ -151,6 +159,7 @@ end
 
 function compute_site!(mapping::SiteMapping, message::Message)
     chain, index, callbacks = mapping.chain, mapping.index, mapping.callbacks
+    was_static = is_static(mapping)
     # a projection's cavity holds the other edges' latest sites
     refresh_waiting!(mapping.state, index)
     (isnothing(mapping.inbound) || mapping.projected) && flush_pending!(mapping.state, index)
@@ -176,7 +185,9 @@ function compute_site!(mapping::SiteMapping, message::Message)
         clamped = is_clamped(message) && is_clamped(cavity)
         Message(site, clamped, !clamped && is_clamped_or_initial(message) && is_clamped_or_initial(cavity))
     end
-    mapping.waiting = mapping.projected && !has_data(cavity)
+    set_waiting!(mapping, mapping.projected && !has_data(cavity))
+    now_static = is_static(mapping)
+    was_static == now_static || (mapping.state.static += now_static ? 1 : -1)
     mark!(mapping.state, index, has_data(mapping.site))
     # the chain's products that hold this edge's site are stale, whichever of its streams have
     # subscribers
@@ -192,11 +203,12 @@ latest_sites(sites, messages) = map((site, message) -> something(getrecent(site)
 # would otherwise wait for ever. Its message is recorded as pending, so that, as any site, it is
 # computed when a product reads it or before another edge's projection, whose cavity holds it.
 function refresh_waiting!(state::SiteState, trigger)
+    any_other(state, trigger, state.waiting, mapping -> mapping.waiting) || return nothing
     for (k, other) in enumerate(state.mappings)
         (k == trigger || !other.waiting || isnothing(other.arrived)) && continue
         has_data(ChainOutboundMapping(k, other.chain)(nothing)) || continue
-        other.waiting = false
-        isnothing(other.pending) && (other.pending = other.arrived)
+        set_waiting!(other, false)
+        isnothing(other.pending) && set_pending!(other, other.arrived)
     end
     return nothing
 end
@@ -204,6 +216,7 @@ end
 # Every static site, a projection of a clamped message, projected again against its cavity now,
 # and sent as an initial message
 function refresh_static!(state::SiteState, trigger)
+    any_other(state, trigger, state.static, is_static) || return nothing
     for (k, other) in enumerate(state.mappings)
         (k == trigger || isnothing(other.inbound) || !other.projected || !is_clamped(other.inbound)) && continue
         site = compute_site!(other, other.inbound)
@@ -216,14 +229,37 @@ end
 # An inbound message is recorded as it arrives, and its site computed then if a product reads the
 # site's stream; otherwise only before a projection of another edge, whose cavity holds it, so
 # that a site nothing needs, such as a rate's beside a closed likelihood, costs nothing
-record_pending!(mapping::SiteMapping, inbound) = (inbound === mapping.arrived || (mapping.pending = inbound); nothing)
+record_pending!(mapping::SiteMapping, inbound) = (inbound === mapping.arrived || set_pending!(mapping, inbound); nothing)
 
 function flush_pending!(state::SiteState, trigger)
+    any_other(state, trigger, state.pending, mapping -> !isnothing(mapping.pending)) || return nothing
     for (k, other) in enumerate(state.mappings)
         (k == trigger || isnothing(other.pending)) && continue
         next!(state.sites[k].subject, other(other.pending))
     end
     return nothing
+end
+
+# The three flags the refreshes look for, set together with their counts in `SiteState`
+function set_waiting!(mapping::SiteMapping, waiting::Bool)
+    mapping.waiting == waiting || (mapping.state.waiting += waiting ? 1 : -1)
+    mapping.waiting = waiting
+    return nothing
+end
+
+function set_pending!(mapping::SiteMapping, pending)
+    isnothing(mapping.pending) == isnothing(pending) || (mapping.state.pending += isnothing(pending) ? -1 : 1)
+    mapping.pending = pending
+    return nothing
+end
+
+is_static(mapping::SiteMapping) = !isnothing(mapping.inbound) && mapping.projected && is_clamped(mapping.inbound)
+
+# Whether a mapping other than the trigger has the flag that `count` mappings have
+function any_other(state::SiteState, trigger, count, flag)
+    count == 0 && return false
+    own = 1 <= trigger <= length(state.mappings) && flag(state.mappings[trigger])
+    return count > own
 end
 
 Base.map(::Type{Message}, mapping::M) where {M <: SiteMapping} =
