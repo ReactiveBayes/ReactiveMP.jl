@@ -323,3 +323,55 @@ end
     @test mean(alone) ≈ m / 1.5 atol = 1.0e-6
     @test var(alone) ≈ 1 - 1 / 1.5 + sum(p .* (grid .- m) .^ 2) / 1.5^2 atol = 1.0e-6
 end
+
+@testitem "engine:sites: the counts that let the refreshes skip their scans" tags = [:engine] setup = [EngineHarness, SitePolicies] begin
+    # A variable keeps how many of its edges wait for a cavity, hold a pending message, or have a
+    # static site, so that a site scans the other edges only when one of them needs it. The counts
+    # agree with the edges in each case above, and once every site has formed, as in the steady
+    # state of a variable with many likelihoods, nothing waits and nothing is static.
+    using ExponentialFamily, Distributions, StandardMessagePassingRules
+    H, S = EngineHarness, SitePolicies
+
+    agree(state) =
+        state.waiting == count(m -> m.waiting, state.mappings) &&
+        state.pending == count(m -> !isnothing(m.pending), state.mappings) &&
+        state.static == count(ReactiveMP.is_static, state.mappings)
+
+    # many likelihoods
+    graph = H.Graph()
+    x = H.random!(graph)
+    y = [H.data!(graph) for _ in 1:200]
+    H.node!(graph, NormalMeanVariance, [(:out, x), (:μ, H.constant!(graph, 0.0)), (:v, H.constant!(graph, 1.0))])
+    foreach(yi -> H.node!(graph, S.Logit, [(:out, yi), (:x, x)]), y)
+    H.run(graph; data = [y => [isodd(i) ? 1 : 0 for i in 1:200]], iterations = 3, posteriors = [:x => x], free_energy = false, site_policy = S.GridEP(), rulefallback = S.ToyFallback())
+    @test agree(x.sites) && x.sites.waiting == 0 && x.sites.static == 0
+
+    # a raw message from a constant: its site is static
+    graph = H.Graph()
+    x = H.random!(graph)
+    y = H.data!(graph)
+    H.node!(graph, NormalMeanVariance, [(:out, x), (:μ, H.constant!(graph, 0.0)), (:v, H.constant!(graph, 1.0))])
+    H.node!(graph, S.Logit, [(:out, H.constant!(graph, 1)), (:x, x)])
+    H.node!(graph, S.Logit, [(:out, y), (:x, x)])
+    H.run(graph; data = [y => 0], iterations = 5, posteriors = [:x => x], free_energy = false, site_policy = S.GridEP(), rulefallback = S.ToyFallback())
+    @test agree(x.sites) && x.sites.static == 1
+
+    # only raw edges, seeded by an initial message: the sites wait for their cavities at first
+    graph = H.Graph()
+    x = H.random!(graph)
+    y1, y2 = H.data!(graph), H.data!(graph)
+    H.node!(graph, S.Logit, [(:out, y1), (:x, x)])
+    H.node!(graph, S.Logit, [(:out, y2), (:x, x)])
+    H.run(graph; data = [y1 => 1, y2 => 0], iterations = 5, posteriors = [:x => x], free_energy = false, site_policy = S.GridEP(), rulefallback = S.ToyFallback(), initial_messages = [x => NormalMeanVariance(0.0, 1.0)])
+    @test agree(x.sites) && x.sites.waiting == 0
+
+    # a site that nothing reads keeps its message pending until a projection of another edge
+    graph = H.Graph()
+    x, z = H.random!(graph), H.random!(graph)
+    y = H.data!(graph)
+    H.node!(graph, NormalMeanVariance, [(:out, x), (:μ, H.constant!(graph, 0.0)), (:v, H.constant!(graph, 1.0))])
+    H.node!(graph, NormalMeanVariance, [(:out, z), (:μ, x), (:v, H.constant!(graph, 0.5))])
+    H.node!(graph, S.Logit, [(:out, y), (:x, z)])
+    H.run(graph; data = [y => 1], iterations = 3, posteriors = [:x => x], free_energy = false, site_policy = S.GridEP(), rulefallback = S.ToyFallback())
+    @test agree(x.sites) && agree(z.sites)
+end

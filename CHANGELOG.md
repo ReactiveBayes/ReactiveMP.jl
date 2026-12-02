@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.1.1] - 2026-12-02
+
+### Fixed
+- A variable with sites no longer scans all of its edges each time it computes a site. Its
+  `SiteState` counts the edges that wait for a cavity, hold a pending message, or have a static
+  site, and `refresh_waiting!`, `flush_pending!` and `refresh_static!` scan only when another
+  edge needs them. A variable of d edges cost O(d²) per iteration before: on a Poisson regression
+  whose coefficients have 5191 edges, under `NaturalGradientPropagation()`, three iterations take
+  2.4 s instead of 5.9 s, with the same posterior.
+
+## [7.1.0] - 2026-11-30
+
 ### Added
 - Rule fallbacks are called through MessagePassingRulesBase's `call_fallback` and
   `call_energy_fallback`, which also pass the node's algorithm and rule context. A fallback is now
@@ -477,7 +489,9 @@ nodes and rules from the packages run as before.
 
 ---
 
-[Unreleased]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.3...HEAD
+[Unreleased]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.1...HEAD
+[7.1.1]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.0...v7.1.1
+[7.1.0]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.3...v7.1.0
 [7.0.3]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.2...v7.0.3
 [7.0.2]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.1...v7.0.2
 [7.0.1]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.0...v7.0.1
