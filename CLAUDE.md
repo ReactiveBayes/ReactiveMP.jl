@@ -210,6 +210,13 @@ Laar to triple-check it), are corrected in the rule packages.
   test`, `make docs`) and a weekly CI run (`Weekly.yml`), and a new one starts from
   `ReactiveBayes/MessagePassingRulesTemplate.jl`. Releasing is described on the contributing page
   (`docs/src/extra/contributing.md`, *Releasing*).
+- Since 1.1, **MessagePassingRulesApproximations re-exports `ExpectationApproximations.MPRACompat`**,
+  and its published inventory lists the names under that module. A link to one of its names is
+  therefore written
+  `` [`Unscented`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.Unscented) ``.
+  A link written `@extref MessagePassingRulesApproximations.Unscented` fails the docs build. The module and
+  its section anchors keep their names. An upstream change like this breaks only the docs job;
+  the suite still passes.
 - Every rule package's suite ends with a
   **rule-coverage gate**: after an unfiltered run
   (no `test_args`, and `TEST_ALL=true` if anything is `:slow`), `check_rule_coverage` must
