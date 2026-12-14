@@ -34,7 +34,7 @@ packages:
 
 | v6 | v7 |
 |---|---|
-| `Unscented`, `UT`, `UnscentedTransform`, `Linearization`, `GaussHermiteCubature`, `ghcubature`, `AbstractApproximationMethod`, `approximation_name`, `approximation_short_name` | the same names, exported by `MessagePassingRulesApproximations`: [`Unscented`](@extref MessagePassingRulesApproximations.Unscented), [`Linearization`](@extref MessagePassingRulesApproximations.Linearization), [`GaussHermiteCubature`](@extref MessagePassingRulesApproximations.GaussHermiteCubature), [`ghcubature`](@extref MessagePassingRulesApproximations.ghcubature), [`AbstractApproximationMethod`](@extref MessagePassingRulesApproximations.AbstractApproximationMethod), [`approximation_name`](@extref MessagePassingRulesApproximations.approximation_name), [`approximation_short_name`](@extref MessagePassingRulesApproximations.approximation_short_name) |
+| `Unscented`, `UT`, `UnscentedTransform`, `Linearization`, `GaussHermiteCubature`, `ghcubature`, `AbstractApproximationMethod`, `approximation_name`, `approximation_short_name` | the same names, exported by `MessagePassingRulesApproximations`: [`Unscented`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.Unscented), [`Linearization`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.Linearization), [`GaussHermiteCubature`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.GaussHermiteCubature), [`ghcubature`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.ghcubature), [`AbstractApproximationMethod`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.AbstractApproximationMethod), [`approximation_name`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.approximation_name), [`approximation_short_name`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.approximation_short_name) |
 | `DeltaFn`, `CVIProjection`, `CVISamplingStrategy`, `FullSampling`, `MeanBased` | the same names, exported by `DeltaMessagePassingRules`: [`DeltaFn`](@extref DeltaMessagePassingRules.DeltaFn), [`CVIProjection`](@extref DeltaMessagePassingRules.CVIProjection), [`CVISamplingStrategy`](@extref DeltaMessagePassingRules.CVISamplingStrategy), [`FullSampling`](@extref DeltaMessagePassingRules.FullSampling), [`MeanBased`](@extref DeltaMessagePassingRules.MeanBased); `CVIProjection`'s rules load with ExponentialFamilyProjection |
 | `DeltaFnNode`, the Delta node's own node type | none: a Delta node is an ordinary `FactorNode` of `DeltaFn`, which folds its constant and data inputs into its function ([Static inputs](@ref lib-node-static-inputs)) |
 | `Autoregressive`, an alias of `AR` | the same alias, exported by `AutoregressiveMessagePassingRules` |
@@ -770,7 +770,7 @@ enough for the engine to find its rules. Their v6 `meta` is the node's own algor
 - **Flow**'s models, layers and [`PermutationMatrix`](@extref FlowMessagePassingRules.PermutationMatrix) live in its package. `ReactiveMP.forward(model, x)`
   and its siblings are `FlowMessagePassingRules.forward`, public and unexported. Building a
   model that draws takes a generator first, `compile(rng, model)`, `PermutationMatrix(rng, dim)`,
-  and without one draws from the task's as v6 did. [`Unscented`](@extref MessagePassingRulesApproximations.Unscented)`()` needs no dimension.
+  and without one draws from the task's as v6 did. [`Unscented`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.Unscented)`()` needs no dimension.
 - **DiscreteTransition**'s interfaces are `out`, `in`, `a` and the group `T`, which may be empty.
   v6 took `DiscreteTransition(out, in, a, t1, t2)` positionally and aliased the extra arguments
   `T1`, `T2`; they are the members `(:T, 1)`, `(:T, 2)`, and a joint over `out` and `t1` alone is
@@ -874,7 +874,7 @@ fix errors v6 had. A result that differs from v6's for these nodes is expected:
   through `E[A]` alone, so its message was too wide and its mean off whenever `q(a)` was uncertain.
   A model under `q(y, x) q(a) q(W)` gives different posteriors for `a`, `W` and the states
   (ReactiveMP.jl#681, #682). With `a` known, nothing changes.
-- **The Delta node takes three methods**: [`Unscented`](@extref MessagePassingRulesApproximations.Unscented)`()`, [`Linearization`](@extref MessagePassingRulesApproximations.Linearization)`()` and, once
+- **The Delta node takes three methods**: [`Unscented`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.Unscented)`()`, [`Linearization`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.Linearization)`()` and, once
   `using ExponentialFamilyProjection` loads its rules, [`CVIProjection`](@extref DeltaMessagePassingRules.CVIProjection)`()`. v6's other methods are
   gone: `CVI` and `ProdCVI`, `LaplaceApproximation`, `ImportanceSamplingApproximation`,
   `GaussLaguerreQuadrature` and the spherical-radial cubature. For a model whose functions have
@@ -890,7 +890,7 @@ fix errors v6 had. A result that differs from v6's for these nodes is expected:
   where v6's alternated.
 - **The Delta node's joint marginal over its inputs** is right for a function with more outputs
   than inputs, and so is the message towards an input when no inverse is given. Its smoothing
-  step, [`smoothRTS`](@extref MessagePassingRulesApproximations.smoothRTS), conditions on the
+  step, [`smoothRTS`](@extref MessagePassingRulesApproximations ExpectationApproximations.MPRACompat.smoothRTS), conditions on the
   message from `out` without inverting the forward covariance of `out`, which a linearisation of
   such a function makes singular: three distances of a position in the plane vary in two
   directions only. v6's inverted it, and its marginal was wrong and asymmetric, with FastCholesky

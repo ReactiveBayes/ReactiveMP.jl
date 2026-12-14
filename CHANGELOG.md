@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into
+  `ExpectationApproximations.MPRACompat` and now re-exports it, and its published inventory
+  lists the names under that module. The migration guide now links to them by those names,
+  such as `ExpectationApproximations.MPRACompat.Unscented`.
+
 ## [7.1.1] - 2026-12-02
 
 ### Fixed
