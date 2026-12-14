@@ -52,7 +52,7 @@ builds that graph on this engine.
 Reactive message passing creates no message passing schedule in advance. It reacts to changes in
 the data, hence *reactive*. The PhD dissertation of Dmitry Bagaev,
 [*Reactive Probabilistic Programming for Scalable Bayesian Inference*](https://pure.tue.nl/ws/portalfiles/portal/313860204/20231219_Bagaev_hf.pdf)
-([also here](https://research.tue.nl/nl/publications/reactive-probabilistic-programming-for-scalable-bayesian-inferenc),
+([also here](https://research.tue.nl/p/en/research-outputs/reactive-probabilistic-programming-for-scalable-bayesian-inferenc),
 and [its sources](https://github.com/bvdmitri/phdthesis)), explains the ideas behind it. Tutorials
 and example models are in the [RxInfer documentation](https://reactivebayes.github.io/RxInfer.jl/stable/).
 

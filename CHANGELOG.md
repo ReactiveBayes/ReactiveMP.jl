@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ExpectationApproximations.MPRACompat` and now re-exports it, and its published inventory
   lists the names under that module. The migration guide now links to them by those names,
   such as `ExpectationApproximations.MPRACompat.Unscented`.
+- The dissertation's page on TU/e's research portal has moved, and the README and the
+  documentation's introduction link to its new address.
 
 ## [7.1.1] - 2026-12-02
 
