@@ -226,13 +226,13 @@ RxInfer builds it from a variable's form constraint, with [`default_prod_constra
 See also [`ReactiveMP.compute_product_of_messages`](@ref),
 [`ReactiveMP.compute_product_of_two_messages`](@ref).
 """
-struct MessageProductContext{C, F, S, L, N, A}
-    prod_constraint::C
-    form_constraint::F
-    form_constraint_check_strategy::S
-    fold_strategy::L
-    annotations::N
-    callbacks::A
+mutable struct MessageProductContext{C, F, S, L, N, A}
+    const prod_constraint::C
+    const form_constraint::F
+    const form_constraint_check_strategy::S
+    const fold_strategy::L
+    const annotations::N
+    const callbacks::A
 
     function MessageProductContext(prod_constraint::C, form_constraint::F, form_constraint_check_strategy, fold_strategy::L, annotations::N, callbacks::A) where {C, F, L, N, A}
         strategy = resolve_form_check_strategy(form_constraint_check_strategy, form_constraint)

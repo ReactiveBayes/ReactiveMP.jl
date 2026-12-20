@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     the tuple. The loop inferred neither the parts nor the form, and now a composite of
     constraints of different types allocates nothing. RxInfer gives every random variable such
     a composite, so this applies to every model.
-  - `ReactiveMP.EqualityChain` is `mutable` with constant fields, so it is one heap object. Its
-    fields and constructor are unchanged.
+  - `ReactiveMP.EqualityChain` and `ReactiveMP.MessageProductContext` are `mutable` with constant
+    fields, so each is one heap object. Their fields and constructors are unchanged, but two
+    contexts built from equal arguments are no longer `===`.
 
 ### Fixed
 - The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into
