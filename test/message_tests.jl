@@ -838,6 +838,32 @@ end
             Normal(0, 1 / (1 / 2 + 1 / 3))
     end
 
+    @testset "A pair is one product, the first on the left, under either strategy" begin
+        import ReactiveMP: MessagesProductFromLeftToRight, MessagesProductFromRightToLeft
+
+        pair = (messages[1], messages[2])
+
+        for strategy in (MessagesProductFromLeftToRight(), MessagesProductFromRightToLeft())
+            listen_to = (
+                :before_product_of_two_messages, :after_product_of_two_messages,
+            )
+            handler = SaveOrderOfComputationCallbacks(listen_to, [])
+            context = MessageProductContext(; fold_strategy = strategy, callbacks = handler)
+
+            result = @inferred(compute_product_of_messages(testvar, context, pair))
+
+            # the same as the fold gives for the two messages in a vector
+            @test getdata(result) === getdata(compute_product_of_messages(testvar, MessageProductContext(; fold_strategy = strategy), messages[1:2]))
+            @test getdata(result) === Normal(0, 1 / (1 + 1 / 2))
+
+            @test length(handler.events) == 2
+            @test handler.events[1].event === :before_product_of_two_messages
+            @test handler.events[2].event === :after_product_of_two_messages
+            @test getdata(handler.events[1].data.left) == Normal(0, 1)
+            @test getdata(handler.events[1].data.right) == Normal(0, 2)
+        end
+    end
+
     @testset "Custom fold strategy via Function" begin
         # Custom strategy: compute (1 × 3) × 2
         custom_fold =
