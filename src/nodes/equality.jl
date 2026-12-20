@@ -63,6 +63,9 @@ setcache!(::EqualityRightOutbound, node::EqualityNode, cache::Message) = node.ca
 
 # Equality chain
 
+# The chain is `mutable`, with constant fields, so that it is one heap object: its products are
+# computed behind calls dispatched at run time, and an immutable chain was copied to the heap at
+# each of them.
 """
     ReactiveMP.EqualityChain(inputmsgs::Vector{MessageObservable{AbstractMessage}}, postprocessor, variable::AbstractVariable, context::MessageProductContext)
 
@@ -88,10 +91,6 @@ one whole product per outbound message.
 - `context`: how the messages are multiplied; a random variable gives its
   `prod_context_for_message_computation`.
 """
-#
-# The chain is `mutable`, with constant fields, so that it is one heap object: its products are
-# computed behind calls dispatched at run time, and an immutable chain was copied to the heap at
-# each of them.
 mutable struct EqualityChain{P, V, C}
     const length::Int
     const nodes::Vector{EqualityNode}
