@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A product of messages allocates less, and a variable with sites much less. Values that
   the engine passes through calls dispatched at run time were copied to the heap at each call,
   and no longer are:
-  - `constrain_form_logscale` of a `CompositeFormConstraint` applies its parts by recursion over
-    the tuple. The loop inferred neither the parts nor the form, and now a composite of
-    constraints of different types allocates nothing. RxInfer gives every random variable such
+  - `constrain_form_logscale` of a `CompositeFormConstraint` over a tuple applies its parts
+    unrolled, a statement per part. The loop inferred neither the parts nor the form, and now a
+    composite of constraints of different types is inferred and allocates nothing. RxInfer gives every random variable such
     a composite, so this applies to every model.
   - `ReactiveMP.EqualityChain` and `ReactiveMP.MessageProductContext` are `mutable` with constant
     fields, so each is one heap object. Their fields and constructors are unchanged, but two

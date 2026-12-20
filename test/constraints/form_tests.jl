@@ -43,11 +43,13 @@ end
     ReactiveMP.constrain_form_logscale(::ShiftScale, d) = d, 1.5
     ReactiveMP.constrain_form(::ToPoint, d) = PointMass(mean(d))
 
-    # Measured through a function of the arguments, which specialises on them, so that the
-    # test's own globals are not counted.
-    function allocations(f::F, args::Vararg{Any, N}) where {F, N}
-        f(args...)
-        return @allocated f(args...)
+    # Measured with the result used inside a function that specialises on the arguments: the
+    # test's own globals are not counted, and neither is a copy of the result made only to hand
+    # it back to the test, which a run with code coverage makes.
+    @noinline normaliser(constraint, d) = (result = constrain_form_logscale(constraint, d); result[2] === nothing ? 0.0 : result[2])
+    function allocations(constraint::C, d::D) where {C, D}
+        normaliser(constraint, d)
+        return @allocated normaliser(constraint, d)
     end
 
     d = NormalMeanVariance(1.0, 2.0)
@@ -57,14 +59,21 @@ end
     @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ShiftScale())), d) === (d, 3.0)
     @test constrain_form_logscale(CompositeFormConstraint((ShiftScale(), ToPoint())), d) === (PointMass(1.0), nothing)
 
+    @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm())), d) === (PointMass(1.0), nothing)
+    # parts that are not a tuple go through the loop, with the same result
+    @test constrain_form_logscale(CompositeFormConstraint([KeepForm(), ShiftScale(), ShiftScale()]), d) === (d, 3.0)
+
     for constraints in ((KeepForm(), ShiftScale()), (KeepForm(), ToPoint()), (ShiftScale(), KeepForm(), ShiftScale()), (KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
-        @test allocations(constrain_form_logscale, CompositeFormConstraint(constraints), d) == 0
+        @test allocations(CompositeFormConstraint(constraints), d) == 0
     end
 
     # each part's result has its own type: a loop over the tuple inferred the form as a `Union`
     # of the parts' results
     topoint = CompositeFormConstraint((KeepForm(), ToPoint()))
     @test Base.return_types(constrain_form_logscale, (typeof(topoint), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
+    # and so does a longer one that changes the form twice, which a recursion over the tuple widened
+    longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
+    @test Base.return_types(constrain_form_logscale, (typeof(longer), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
 end
 
 @testitem "`preprocess_form_constraints` should create `CompositeFormConstraint` from a tuple of constraints" tags = [

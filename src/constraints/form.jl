@@ -234,25 +234,45 @@ end
 
 # The normalisers add up, each of its part's input: `nothing` from a part that changes its input
 # without one makes the whole `nothing`, and one that leaves it unchanged adds nothing.
-#
-# The parts are applied by recursion over the tuple, not by a loop: the constraints are of
-# different types, and a loop over them infers neither the constraint nor the form it returns,
-# which boxed the tuple and its elements at every product of messages.
 function constrain_form_logscale(composite::CompositeFormConstraint, something)
-    form, total, known = constrain_form_logscale_parts(composite.constraints, something, nothing, true)
+    form, total, known = something, nothing, true
+    for constraint in composite.constraints
+        constrained, lognormaliser = constrain_form_logscale(constraint, form)
+        if lognormaliser === nothing
+            known &= constrained === form
+        else
+            total = isnothing(total) ? lognormaliser : total + lognormaliser
+        end
+        form = constrained
+    end
     return form, known ? total : nothing
 end
 
-constrain_form_logscale_parts(::Tuple{}, form, total, known) = (form, total, known)
-
-@inline function constrain_form_logscale_parts(constraints::Tuple, form, total, known)
-    constrained, lognormaliser = constrain_form_logscale(first(constraints), form)
-    if lognormaliser === nothing
-        known &= constrained === form
-    else
-        total = isnothing(total) ? lognormaliser : total + lognormaliser
+# A tuple of parts, which is what the engine and RxInfer build, is unrolled, a statement per
+# part with its own variables. The parts are of different types and each may change the type of
+# the form, so the loop above infers neither, which boxed the tuple and its elements at every
+# product of messages; a recursion over the tuple infers a short composite only.
+@generated function constrain_form_logscale(composite::CompositeFormConstraint{C}, something) where {C <: Tuple}
+    form(i) = Symbol(:form_, i)
+    total(i) = Symbol(:total_, i)
+    known(i) = Symbol(:known_, i)
+    body = Expr(:block, :($(form(0)) = something), :($(total(0)) = nothing), :($(known(0)) = true))
+    for i in 1:fieldcount(C)
+        step = quote
+            ($(form(i)), lognormaliser) = constrain_form_logscale(composite.constraints[$i], $(form(i - 1)))
+            if lognormaliser === nothing
+                $(known(i)) = $(known(i - 1)) & ($(form(i)) === $(form(i - 1)))
+                $(total(i)) = $(total(i - 1))
+            else
+                $(known(i)) = $(known(i - 1))
+                $(total(i)) = isnothing($(total(i - 1))) ? lognormaliser : $(total(i - 1)) + lognormaliser
+            end
+        end
+        push!(body.args, step)
     end
-    return constrain_form_logscale_parts(Base.tail(constraints), constrained, total, known)
+    n = fieldcount(C)
+    push!(body.args, :(return $(form(n)), $(known(n)) ? $(total(n)) : nothing))
+    return body
 end
 
 function default_prod_constraint(constraint::CompositeFormConstraint)
