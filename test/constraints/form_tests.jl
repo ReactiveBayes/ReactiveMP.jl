@@ -68,12 +68,14 @@ end
     end
 
     # each part's result has its own type: a loop over the tuple inferred the form as a `Union`
-    # of the parts' results
+    # of the parts' results. Inferred through a plain function that calls the constraint, since
+    # reflection on the generated method itself errors on Julia 1.10.
+    constrained(constraint, d) = constrain_form_logscale(constraint, d)
     topoint = CompositeFormConstraint((KeepForm(), ToPoint()))
-    @test Base.return_types(constrain_form_logscale, (typeof(topoint), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
+    @test Base.return_types(constrained, (typeof(topoint), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
     # and so does a longer one that changes the form twice, which a recursion over the tuple widened
     longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
-    @test Base.return_types(constrain_form_logscale, (typeof(longer), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
+    @test Base.return_types(constrained, (typeof(longer), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
 end
 
 @testitem "`preprocess_form_constraints` should create `CompositeFormConstraint` from a tuple of constraints" tags = [
