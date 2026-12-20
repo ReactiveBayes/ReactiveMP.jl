@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     and the last outcome, so the site policy is not copied for `compute_site` and `is_own_site`.
   - The latest sites of a variable are collected in a vector of `AbstractMessage`, so the
     marginal's product is called with one concrete type whichever messages it holds.
+  - A chain multiplies its two partial products directly, without a fold, and shares one
+    `missing` message for the products it has not computed.
+
+  On RxInfer's Bayesian neural network example under `NaturalGradientPropagation` (100 batches
+  of 20 points, 20 iterations each), training takes 4.7 s instead of 7.9 s and allocates 2.8 GB
+  instead of 6.1 GB, with the same posterior. This is measured together with RxInfer's matching
+  change to its projection form constraint.
 
 ### Fixed
 - The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into

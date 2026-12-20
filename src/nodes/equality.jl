@@ -9,6 +9,9 @@ abstract type EqualityNodeOutboundType end
 struct EqualityLeftOutbound <: EqualityNodeOutboundType end
 struct EqualityRightOutbound <: EqualityNodeOutboundType end
 
+# The product's identity, a message not computed yet: one for every chain, never modified
+const MISSING_MESSAGE = Message(missing, true, true)
+
 """
     ReactiveMP.EqualityNode()
 
@@ -41,8 +44,8 @@ mutable struct EqualityNode
     EqualityNode() = new(
         lazy(Missing),
         lazy(Missing),
-        Message(missing, true, true),
-        Message(missing, true, true),
+        MISSING_MESSAGE,
+        MISSING_MESSAGE,
     )
 end
 
@@ -146,7 +149,7 @@ __check_indices(::EqualityRightOutbound, chain::EqualityChain, node_index) = 1 <
     if __check_indices(type, chain, node_index)
         return getcache(type, getnode(chain, node_index))
     else
-        return Message(missing, true, true)
+        return MISSING_MESSAGE
     end
 end
 
@@ -164,7 +167,7 @@ nextindex(::EqualityRightOutbound, node_index) = node_index - 1
 
 # The latest inbound message, the product's identity before the first: a cavity of a site (see
 # `ReactiveMP.compute_site`) is read from the chain before every edge has a site.
-recent_message(observable) = (recent = getrecent(observable); isnothing(recent) ? Message(missing, true, true) : as_message(recent))
+recent_message(observable) = (recent = getrecent(observable); isnothing(recent) ? MISSING_MESSAGE : as_message(recent))
 
 @propagate_inbounds function materialize!(
         type::EqualityNodeOutboundType, chain::EqualityChain, node_index
@@ -186,7 +189,7 @@ recent_message(observable) = (recent = getrecent(observable); isnothing(recent) 
             return materialize!(type, chain, node_index)
         end
     else
-        return Message(missing, true, true)
+        return MISSING_MESSAGE
     end
 end
 

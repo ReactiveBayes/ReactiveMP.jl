@@ -487,6 +487,12 @@ function compute_product_of_messages(
     )
 end
 
+# A pair, as an equality chain multiplies its two partial products, is one product in either
+# order: no fold, whose closure over the variable and the context was allocated at every call
+# with messages of types known only at run time.
+compute_product_of_messages(::MessagesProductFromLeftToRight, variable::AbstractVariable, context::MessageProductContext, messages::Tuple{Any, Any}) =
+    compute_product_of_two_messages(variable, context, messages[1], messages[2])
+
 """
     MessagesProductFromRightToLeft()
 
@@ -508,6 +514,9 @@ function compute_product_of_messages(
         messages,
     )
 end
+
+compute_product_of_messages(::MessagesProductFromRightToLeft, variable::AbstractVariable, context::MessageProductContext, messages::Tuple{Any, Any}) =
+    compute_product_of_two_messages(variable, context, messages[1], messages[2])
 
 """
     compute_product_of_messages(f::Function, variable::AbstractVariable, context::MessageProductContext, messages)
