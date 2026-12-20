@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `ReactiveMP.EqualityChain` and `ReactiveMP.MessageProductContext` are `mutable` with constant
     fields, so each is one heap object. Their fields and constructors are unchanged, but two
     contexts built from equal arguments are no longer `===`.
+  - The site of an edge is computed behind one call that dispatches on the message, the cavity
+    and the last outcome, so the site policy is not copied for `compute_site` and `is_own_site`.
 
 ### Fixed
 - The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into

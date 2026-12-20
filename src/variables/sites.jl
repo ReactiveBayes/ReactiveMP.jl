@@ -164,9 +164,18 @@ function compute_site!(mapping::SiteMapping, message::Message)
     refresh_waiting!(mapping.state, index)
     (isnothing(mapping.inbound) || mapping.projected) && flush_pending!(mapping.state, index)
     cavity = seeded(mapping, ChainOutboundMapping(index, chain)(nothing))
+    return project_site!(mapping, message, cavity, mapping.outcome, was_static)
+end
+
+# A barrier: the cavity, a product read from the chain, and the edge's last outcome are inferred
+# abstractly, so the projection and what follows it run behind a call that dispatches on their
+# concrete types. Its arguments are heap objects; the policy, kept inline in the mapping, was
+# copied to the heap for each run-time dispatch on it.
+@noinline function project_site!(mapping::SiteMapping, message::Message, cavity::Message, previous, was_static::Bool)
+    chain, index, callbacks = mapping.chain, mapping.index, mapping.callbacks
     span_id = generate_span_id(callbacks)
     @invoke_callback(callbacks, BeforeSiteComputationEvent(mapping.variable, index, message, cavity, span_id))
-    site, outcome = compute_site(mapping.policy, mapping.variable, index, getdata(message), getdata(cavity), mapping.outcome)
+    site, outcome = compute_site(mapping.policy, mapping.variable, index, getdata(message), getdata(cavity), previous)
     @invoke_callback(callbacks, AfterSiteComputationEvent(mapping.variable, index, message, cavity, site, outcome, span_id))
     isnothing(outcome) || (mapping.outcome = outcome)
     mapping.inbound = message
