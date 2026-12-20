@@ -29,6 +29,44 @@ end
     @test constrain_form(composite, 1) == 3
 end
 
+@testitem "`CompositeFormConstraint` of constraints of different types is inferred and allocates nothing" tags = [
+    :engine, :alloc,
+] begin
+    using Test, BayesBase, ExponentialFamily
+    import ReactiveMP: constrain_form_logscale, CompositeFormConstraint, AbstractFormConstraint
+
+    struct KeepForm <: AbstractFormConstraint end
+    struct ShiftScale <: AbstractFormConstraint end
+    struct ToPoint <: AbstractFormConstraint end
+
+    ReactiveMP.constrain_form(::KeepForm, d) = d
+    ReactiveMP.constrain_form_logscale(::ShiftScale, d) = d, 1.5
+    ReactiveMP.constrain_form(::ToPoint, d) = PointMass(mean(d))
+
+    # Measured through a function of the arguments, which specialises on them, so that the
+    # test's own globals are not counted.
+    function allocations(f::F, args::Vararg{Any, N}) where {F, N}
+        f(args...)
+        return @allocated f(args...)
+    end
+
+    d = NormalMeanVariance(1.0, 2.0)
+
+    # the same results as the parts applied one by one
+    @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), KeepForm())), d) === (d, nothing)
+    @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ShiftScale())), d) === (d, 3.0)
+    @test constrain_form_logscale(CompositeFormConstraint((ShiftScale(), ToPoint())), d) === (PointMass(1.0), nothing)
+
+    for constraints in ((KeepForm(), ShiftScale()), (KeepForm(), ToPoint()), (ShiftScale(), KeepForm(), ShiftScale()), (KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
+        @test allocations(constrain_form_logscale, CompositeFormConstraint(constraints), d) == 0
+    end
+
+    # each part's result has its own type: a loop over the tuple inferred the form as a `Union`
+    # of the parts' results
+    topoint = CompositeFormConstraint((KeepForm(), ToPoint()))
+    @test Base.return_types(constrain_form_logscale, (typeof(topoint), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
+end
+
 @testitem "`preprocess_form_constraints` should create `CompositeFormConstraint` from a tuple of constraints" tags = [
     :engine,
 ] begin

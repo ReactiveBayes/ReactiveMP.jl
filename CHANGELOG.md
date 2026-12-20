@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A product of messages allocates less, and a variable with sites much less. Values that
+  the engine passes through calls dispatched at run time were copied to the heap at each call,
+  and no longer are:
+  - `constrain_form_logscale` of a `CompositeFormConstraint` applies its parts by recursion over
+    the tuple. The loop inferred neither the parts nor the form, and now a composite of
+    constraints of different types allocates nothing. RxInfer gives every random variable such
+    a composite, so this applies to every model.
+
 ### Fixed
 - The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into
   `ExpectationApproximations.MPRACompat` and now re-exports it, and its published inventory

@@ -234,18 +234,25 @@ end
 
 # The normalisers add up, each of its part's input: `nothing` from a part that changes its input
 # without one makes the whole `nothing`, and one that leaves it unchanged adds nothing.
+#
+# The parts are applied by recursion over the tuple, not by a loop: the constraints are of
+# different types, and a loop over them infers neither the constraint nor the form it returns,
+# which boxed the tuple and its elements at every product of messages.
 function constrain_form_logscale(composite::CompositeFormConstraint, something)
-    form, total, known = something, nothing, true
-    for constraint in composite.constraints
-        constrained, lognormaliser = constrain_form_logscale(constraint, form)
-        if lognormaliser === nothing
-            known &= constrained === form
-        else
-            total = isnothing(total) ? lognormaliser : total + lognormaliser
-        end
-        form = constrained
-    end
+    form, total, known = constrain_form_logscale_parts(composite.constraints, something, nothing, true)
     return form, known ? total : nothing
+end
+
+constrain_form_logscale_parts(::Tuple{}, form, total, known) = (form, total, known)
+
+@inline function constrain_form_logscale_parts(constraints::Tuple, form, total, known)
+    constrained, lognormaliser = constrain_form_logscale(first(constraints), form)
+    if lognormaliser === nothing
+        known &= constrained === form
+    else
+        total = isnothing(total) ? lognormaliser : total + lognormaliser
+    end
+    return constrain_form_logscale_parts(Base.tail(constraints), constrained, total, known)
 end
 
 function default_prod_constraint(constraint::CompositeFormConstraint)
