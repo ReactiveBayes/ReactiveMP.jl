@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     contexts built from equal arguments are no longer `===`.
   - The site of an edge is computed behind one call that dispatches on the message, the cavity
     and the last outcome, so the site policy is not copied for `compute_site` and `is_own_site`.
+  - The latest sites of a variable are collected in a vector of `AbstractMessage`, so the
+    marginal's product is called with one concrete type whichever messages it holds.
 
 ### Fixed
 - The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into

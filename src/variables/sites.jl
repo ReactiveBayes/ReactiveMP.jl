@@ -204,7 +204,15 @@ end
     return mapping.site
 end
 
-latest_sites(sites, messages) = map((site, message) -> something(getrecent(site), message), sites, messages)
+# Typed by its element, so that the marginal's product is called with a concrete type: a `map`
+# gave a vector of whichever messages it held
+function latest_sites(sites, messages)
+    latest = Vector{AbstractMessage}(undef, length(sites))
+    for (k, (site, message)) in enumerate(zip(sites, messages))
+        latest[k] = something(getrecent(site), message)
+    end
+    return latest
+end
 
 # Every site that was computed while its edge had no cavity, computed again once the other
 # edges' sites give it one. A message that arrived before any other edge had a site waits, or
