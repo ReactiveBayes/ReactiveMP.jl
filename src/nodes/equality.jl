@@ -85,15 +85,19 @@ one whole product per outbound message.
 - `context`: how the messages are multiplied; a random variable gives its
   `prod_context_for_message_computation`.
 """
-struct EqualityChain{P, V, C}
-    length::Int
-    nodes::Vector{EqualityNode}
-    inputmsgs::Vector{MessageObservable{AbstractMessage}}
-    cacheleft::Vector{Bool}
-    cacheright::Vector{Bool}
-    postprocessor::P
-    variable::V
-    context::C
+#
+# The chain is `mutable`, with constant fields, so that it is one heap object: its products are
+# computed behind calls dispatched at run time, and an immutable chain was copied to the heap at
+# each of them.
+mutable struct EqualityChain{P, V, C}
+    const length::Int
+    const nodes::Vector{EqualityNode}
+    const inputmsgs::Vector{MessageObservable{AbstractMessage}}
+    const cacheleft::Vector{Bool}
+    const cacheright::Vector{Bool}
+    const postprocessor::P
+    const variable::V
+    const context::C
 
     function EqualityChain(
             inputmsgs::Vector{MessageObservable{AbstractMessage}},
