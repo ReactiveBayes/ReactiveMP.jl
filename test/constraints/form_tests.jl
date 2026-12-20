@@ -76,6 +76,24 @@ end
     # and so does a longer one that changes the form twice, which a recursion over the tuple widened
     longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
     @test Base.return_types(constrained, (typeof(longer), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
+
+    # Julia 1.11 and later can reflect on the generated method itself, so there every composite's
+    # type is checked on the constraint directly: the form exactly, and the normaliser as a number
+    # only where a part gives one
+    if VERSION >= v"1.11"
+        N = typeof(d)
+        expected = (
+            (KeepForm(), KeepForm()) => Tuple{N, Nothing},
+            (KeepForm(), ShiftScale()) => Tuple{N, Union{Nothing, Float64}},
+            (KeepForm(), ToPoint()) => Tuple{PointMass{Float64}, Nothing},
+            (ShiftScale(), KeepForm(), ShiftScale()) => Tuple{N, Union{Nothing, Float64}},
+            (KeepForm(), ShiftScale(), ToPoint(), KeepForm()) => Tuple{PointMass{Float64}, Nothing},
+        )
+        for (constraints, T) in expected
+            composite = CompositeFormConstraint(constraints)
+            @test Base.return_types(constrain_form_logscale, (typeof(composite), N)) == [T]
+        end
+    end
 end
 
 @testitem "`preprocess_form_constraints` should create `CompositeFormConstraint` from a tuple of constraints" tags = [
