@@ -73,9 +73,11 @@ end
     constrained(constraint, d) = constrain_form_logscale(constraint, d)
     topoint = CompositeFormConstraint((KeepForm(), ToPoint()))
     @test Base.return_types(constrained, (typeof(topoint), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
-    # and so does a longer one that changes the form twice, which a recursion over the tuple widened
+    # and so does a longer one that changes the form twice, which a recursion over the tuple
+    # widened to `PointMass`. Its normaliser is `nothing`, since a part changes the form without
+    # one: Julia 1.11 and later infer that, checked below, and 1.10 keeps the small `Union`.
     longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
-    @test Base.return_types(constrained, (typeof(longer), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
+    @test only(Base.return_types(constrained, (typeof(longer), typeof(d)))) <: Tuple{PointMass{Float64}, Union{Nothing, Float64}}
 
     # Julia 1.11 and later can reflect on the generated method itself, so there every composite's
     # type is checked on the constraint directly: the form exactly, and the normaliser as a number
