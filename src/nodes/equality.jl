@@ -9,7 +9,6 @@ abstract type EqualityNodeOutboundType end
 struct EqualityLeftOutbound <: EqualityNodeOutboundType end
 struct EqualityRightOutbound <: EqualityNodeOutboundType end
 
-# The product's identity, a message not computed yet: one for every chain, never modified
 const MISSING_MESSAGE = Message(missing, true, true)
 
 """
@@ -63,9 +62,7 @@ setcache!(::EqualityRightOutbound, node::EqualityNode, cache::Message) = node.ca
 
 # Equality chain
 
-# The chain is `mutable`, with constant fields, so that it is one heap object: its products are
-# computed behind calls dispatched at run time, and an immutable chain was copied to the heap at
-# each of them.
+# `mutable` with `const` fields so the chain is passed by reference across runtime-dispatched product calls.
 """
     ReactiveMP.EqualityChain(inputmsgs::Vector{MessageObservable{AbstractMessage}}, postprocessor, variable::AbstractVariable, context::MessageProductContext)
 

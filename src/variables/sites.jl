@@ -167,10 +167,8 @@ function compute_site!(mapping::SiteMapping, message::Message)
     return project_site!(mapping, message, cavity, mapping.outcome, was_static)
 end
 
-# A barrier: the cavity, a product read from the chain, and the edge's last outcome are inferred
-# abstractly, so the projection and what follows it run behind a call that dispatches on their
-# concrete types. Its arguments are heap objects; the policy, kept inline in the mapping, was
-# copied to the heap for each run-time dispatch on it.
+# Function barrier: `cavity` and `previous` are abstractly inferred in `compute_site!`, so we
+# dispatch once on their concrete types here instead of dynamically dispatching on `mapping.policy`.
 @noinline function project_site!(mapping::SiteMapping, message::Message, cavity::Message, previous, was_static::Bool)
     chain, index, callbacks = mapping.chain, mapping.index, mapping.callbacks
     span_id = generate_span_id(callbacks)
@@ -204,8 +202,7 @@ end
     return mapping.site
 end
 
-# Typed by its element, so that the marginal's product is called with a concrete type: a `map`
-# gave a vector of whichever messages it held
+# Return a `Vector{AbstractMessage}` so the marginal product always sees one concrete container type.
 function latest_sites(sites, messages)
     latest = Vector{AbstractMessage}(undef, length(sites))
     for (k, (site, message)) in enumerate(zip(sites, messages))

@@ -235,9 +235,7 @@ end
 # The normalisers add up, each of its part's input: `nothing` from a part that changes its input
 # without one makes the whole `nothing`, and one that leaves it unchanged adds nothing.
 #
-# `foldl` over a tuple dispatches to `Base.afoldl`, which unrolls the parts with each part's
-# concrete type known: a loop over heterogeneous parts inferred neither the constraint nor the
-# form, boxing the tuple and its elements at every product of messages.
+# `foldl` over a tuple dispatches to `Base.afoldl`, unrolling heterogeneous parts with concrete types.
 @inline function constrain_form_logscale_step((form, total, known), constraint)
     constrained, lognormaliser = constrain_form_logscale(constraint, form)
     if lognormaliser === nothing

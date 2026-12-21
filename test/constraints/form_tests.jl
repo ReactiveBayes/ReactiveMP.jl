@@ -43,9 +43,7 @@ end
     ReactiveMP.constrain_form_logscale(::ShiftScale, d) = d, 1.5
     ReactiveMP.constrain_form(::ToPoint, d) = PointMass(mean(d))
 
-    # Measured with the result used inside a function that specialises on the arguments: the
-    # test's own globals are not counted, and neither is a copy of the result made only to hand
-    # it back to the test, which a run with code coverage makes.
+    # Consume the result inside a specialized function so globals and coverage return-boxing aren't counted.
     @noinline normaliser(constraint, d) = (result = constrain_form_logscale(constraint, d); result[2] === nothing ? 0.0 : result[2])
     function allocations(constraint::C, d::D) where {C, D}
         normaliser(constraint, d)
@@ -54,29 +52,23 @@ end
 
     d = NormalMeanVariance(1.0, 2.0)
 
-    # the same results as the parts applied one by one
     @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), KeepForm())), d) === (d, nothing)
     @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ShiftScale())), d) === (d, 3.0)
     @test constrain_form_logscale(CompositeFormConstraint((ShiftScale(), ToPoint())), d) === (PointMass(1.0), nothing)
-
     @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm())), d) === (PointMass(1.0), nothing)
-    # parts that are not a tuple go through the loop, with the same result
     @test constrain_form_logscale(CompositeFormConstraint([KeepForm(), ShiftScale(), ShiftScale()]), d) === (d, 3.0)
 
     for constraints in ((KeepForm(), ShiftScale()), (KeepForm(), ToPoint()), (ShiftScale(), KeepForm(), ShiftScale()), (KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
         @test allocations(CompositeFormConstraint(constraints), d) == 0
     end
 
-    # each part's result has its own type: a loop over the tuple inferred the form as a `Union`
-    # of the parts' results.
     N = typeof(d)
     @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), KeepForm()))), N)) == [Tuple{N, Nothing}]
     @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), ShiftScale()))), N)) == [Tuple{N, Union{Nothing, Float64}}]
     @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), ToPoint()))), N)) == [Tuple{PointMass{Float64}, Nothing}]
     @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((ShiftScale(), KeepForm(), ShiftScale()))), N)) == [Tuple{N, Union{Nothing, Float64}}]
 
-    # a longer composite that changes the form: its normaliser is `nothing`, since a part changes
-    # the form without one; Julia 1.11 and later infer that, and 1.10 keeps the small `Union`.
+    # Julia 1.10 keeps Union{Nothing, Float64} for the normaliser; 1.11+ narrows it to Nothing.
     longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
     @test only(Base.return_types(constrain_form_logscale, (typeof(longer), N))) <: Tuple{PointMass{Float64}, Union{Nothing, Float64}}
     if VERSION >= v"1.11"

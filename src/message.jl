@@ -487,9 +487,7 @@ function compute_product_of_messages(
     )
 end
 
-# A pair, as an equality chain multiplies its two partial products, is one product in either
-# order: no fold, whose closure over the variable and the context was allocated at every call
-# with messages of types known only at run time.
+# Fast path for a pair (as in an equality chain's two partial products): avoid folding with a closure.
 compute_product_of_messages(::MessagesProductFromLeftToRight, variable::AbstractVariable, context::MessageProductContext, messages::Tuple{Any, Any}) =
     compute_product_of_two_messages(variable, context, messages[1], messages[2])
 

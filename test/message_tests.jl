@@ -852,7 +852,6 @@ end
 
             result = @inferred(compute_product_of_messages(testvar, context, pair))
 
-            # the same as the fold gives for the two messages in a vector
             @test getdata(result) === getdata(compute_product_of_messages(testvar, MessageProductContext(; fold_strategy = strategy), messages[1:2]))
             @test getdata(result) === Normal(0, 1 / (1 + 1 / 2))
 
