@@ -29,6 +29,53 @@ end
     @test constrain_form(composite, 1) == 3
 end
 
+@testitem "`CompositeFormConstraint` of constraints of different types is inferred and allocates nothing" tags = [
+    :engine, :alloc,
+] begin
+    using Test, BayesBase, ExponentialFamily
+    import ReactiveMP: constrain_form_logscale, CompositeFormConstraint, AbstractFormConstraint
+
+    struct KeepForm <: AbstractFormConstraint end
+    struct ShiftScale <: AbstractFormConstraint end
+    struct ToPoint <: AbstractFormConstraint end
+
+    ReactiveMP.constrain_form(::KeepForm, d) = d
+    ReactiveMP.constrain_form_logscale(::ShiftScale, d) = d, 1.5
+    ReactiveMP.constrain_form(::ToPoint, d) = PointMass(mean(d))
+
+    # Consume the result inside a specialized function so globals and coverage return-boxing aren't counted.
+    @noinline normaliser(constraint, d) = (result = constrain_form_logscale(constraint, d); result[2] === nothing ? 0.0 : result[2])
+    function allocations(constraint::C, d::D) where {C, D}
+        normaliser(constraint, d)
+        return @allocated normaliser(constraint, d)
+    end
+
+    d = NormalMeanVariance(1.0, 2.0)
+
+    @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), KeepForm())), d) === (d, nothing)
+    @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ShiftScale())), d) === (d, 3.0)
+    @test constrain_form_logscale(CompositeFormConstraint((ShiftScale(), ToPoint())), d) === (PointMass(1.0), nothing)
+    @test constrain_form_logscale(CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm())), d) === (PointMass(1.0), nothing)
+    @test constrain_form_logscale(CompositeFormConstraint([KeepForm(), ShiftScale(), ShiftScale()]), d) === (d, 3.0)
+
+    for constraints in ((KeepForm(), ShiftScale()), (KeepForm(), ToPoint()), (ShiftScale(), KeepForm(), ShiftScale()), (KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
+        @test allocations(CompositeFormConstraint(constraints), d) == 0
+    end
+
+    N = typeof(d)
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), KeepForm()))), N)) == [Tuple{N, Nothing}]
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), ShiftScale()))), N)) == [Tuple{N, Union{Nothing, Float64}}]
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), ToPoint()))), N)) == [Tuple{PointMass{Float64}, Nothing}]
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((ShiftScale(), KeepForm(), ShiftScale()))), N)) == [Tuple{N, Union{Nothing, Float64}}]
+
+    # Julia 1.10 keeps Union{Nothing, Float64} for the normaliser; 1.11+ narrows it to Nothing.
+    longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
+    @test only(Base.return_types(constrain_form_logscale, (typeof(longer), N))) <: Tuple{PointMass{Float64}, Union{Nothing, Float64}}
+    if VERSION >= v"1.11"
+        @test Base.return_types(constrain_form_logscale, (typeof(longer), N)) == [Tuple{PointMass{Float64}, Nothing}]
+    end
+end
+
 @testitem "`preprocess_form_constraints` should create `CompositeFormConstraint` from a tuple of constraints" tags = [
     :engine,
 ] begin

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A product of messages allocates less, and a variable with sites much less. Values that
+  the engine passes through calls dispatched at run time were copied to the heap at each call,
+  and no longer are:
+  - `constrain_form_logscale` of a `CompositeFormConstraint` applies its parts with `foldl`
+    (which unrolls tuples via `Base.afoldl`). The loop inferred neither the parts nor the form,
+    and now a composite of constraints of different types is inferred and allocates nothing.
+    RxInfer gives every random variable such a composite, so this applies to every model.
+  - `ReactiveMP.EqualityChain` and `ReactiveMP.MessageProductContext` are `mutable` with constant
+    fields, so each is one heap object. Their fields and constructors are unchanged, but two
+    contexts built from equal arguments are no longer `===`.
+  - The site of an edge is computed behind one call that dispatches on the message, the cavity
+    and the last outcome, so the site policy is not copied for `compute_site` and `is_own_site`.
+  - The latest sites of a variable are collected in a vector of `AbstractMessage`, so the
+    marginal's product is called with one concrete type whichever messages it holds.
+  - A chain multiplies its two partial products directly, without a fold, and shares one
+    `missing` message for the products it has not computed.
+
+  On RxInfer's Bayesian neural network example under `NaturalGradientPropagation` (100 batches
+  of 20 points, 20 iterations each), training takes 4.7 s instead of 7.9 s and allocates 2.8 GB
+  instead of 6.1 GB, with the same posterior. This is measured together with RxInfer's matching
+  change to its projection form constraint.
+
 ### Fixed
 - The documentation builds again. MessagePassingRulesApproximations 1.1 moved its code into
   `ExpectationApproximations.MPRACompat` and now re-exports it, and its published inventory

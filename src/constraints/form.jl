@@ -234,17 +234,24 @@ end
 
 # The normalisers add up, each of its part's input: `nothing` from a part that changes its input
 # without one makes the whole `nothing`, and one that leaves it unchanged adds nothing.
-function constrain_form_logscale(composite::CompositeFormConstraint, something)
-    form, total, known = something, nothing, true
-    for constraint in composite.constraints
-        constrained, lognormaliser = constrain_form_logscale(constraint, form)
-        if lognormaliser === nothing
-            known &= constrained === form
-        else
-            total = isnothing(total) ? lognormaliser : total + lognormaliser
-        end
-        form = constrained
+#
+# `foldl` over a tuple dispatches to `Base.afoldl`, unrolling heterogeneous parts with concrete types.
+@inline function constrain_form_logscale_step((form, total, known), constraint)
+    constrained, lognormaliser = constrain_form_logscale(constraint, form)
+    if lognormaliser === nothing
+        return constrained, total, known & (constrained === form)
+    else
+        next_total = isnothing(total) ? lognormaliser : total + lognormaliser
+        return constrained, next_total, known
     end
+end
+
+function constrain_form_logscale(composite::CompositeFormConstraint, something)
+    form, total, known = foldl(
+        constrain_form_logscale_step,
+        composite.constraints;
+        init = (something, nothing, true),
+    )
     return form, known ? total : nothing
 end
 

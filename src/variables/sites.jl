@@ -164,9 +164,16 @@ function compute_site!(mapping::SiteMapping, message::Message)
     refresh_waiting!(mapping.state, index)
     (isnothing(mapping.inbound) || mapping.projected) && flush_pending!(mapping.state, index)
     cavity = seeded(mapping, ChainOutboundMapping(index, chain)(nothing))
+    return project_site!(mapping, message, cavity, mapping.outcome, was_static)
+end
+
+# Function barrier: `cavity` and `previous` are abstractly inferred in `compute_site!`, so we
+# dispatch once on their concrete types here instead of dynamically dispatching on `mapping.policy`.
+@noinline function project_site!(mapping::SiteMapping, message::Message, cavity::Message, previous, was_static::Bool)
+    chain, index, callbacks = mapping.chain, mapping.index, mapping.callbacks
     span_id = generate_span_id(callbacks)
     @invoke_callback(callbacks, BeforeSiteComputationEvent(mapping.variable, index, message, cavity, span_id))
-    site, outcome = compute_site(mapping.policy, mapping.variable, index, getdata(message), getdata(cavity), mapping.outcome)
+    site, outcome = compute_site(mapping.policy, mapping.variable, index, getdata(message), getdata(cavity), previous)
     @invoke_callback(callbacks, AfterSiteComputationEvent(mapping.variable, index, message, cavity, site, outcome, span_id))
     isnothing(outcome) || (mapping.outcome = outcome)
     mapping.inbound = message
@@ -195,7 +202,14 @@ function compute_site!(mapping::SiteMapping, message::Message)
     return mapping.site
 end
 
-latest_sites(sites, messages) = map((site, message) -> something(getrecent(site), message), sites, messages)
+# Return a `Vector{AbstractMessage}` so the marginal product always sees one concrete container type.
+function latest_sites(sites, messages)
+    latest = Vector{AbstractMessage}(undef, length(sites))
+    for (k, (site, message)) in enumerate(zip(sites, messages))
+        latest[k] = something(getrecent(site), message)
+    end
+    return latest
+end
 
 # Every site that was computed while its edge had no cavity, computed again once the other
 # edges' sites give it one. A message that arrived before any other edge had a site waits, or
