@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.1.2] - 2026-12-21
+
 ### Changed
 - A product of messages allocates less, and a variable with sites much less. Values that
   the engine passes through calls dispatched at run time were copied to the heap at each call,
@@ -520,7 +522,8 @@ nodes and rules from the packages run as before.
 
 ---
 
-[Unreleased]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.1...HEAD
+[Unreleased]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.2...HEAD
+[7.1.2]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.1...v7.1.2
 [7.1.1]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.3...v7.1.0
 [7.0.3]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.2...v7.0.3
