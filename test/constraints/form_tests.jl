@@ -68,33 +68,19 @@ end
     end
 
     # each part's result has its own type: a loop over the tuple inferred the form as a `Union`
-    # of the parts' results. Inferred through a plain function that calls the constraint, since
-    # reflection on the generated method itself errors on Julia 1.10.
-    constrained(constraint, d) = constrain_form_logscale(constraint, d)
-    topoint = CompositeFormConstraint((KeepForm(), ToPoint()))
-    @test Base.return_types(constrained, (typeof(topoint), typeof(d))) == [Tuple{PointMass{Float64}, Nothing}]
-    # and so does a longer one that changes the form twice, which a recursion over the tuple
-    # widened to `PointMass`. Its normaliser is `nothing`, since a part changes the form without
-    # one: Julia 1.11 and later infer that, checked below, and 1.10 keeps the small `Union`.
-    longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
-    @test only(Base.return_types(constrained, (typeof(longer), typeof(d)))) <: Tuple{PointMass{Float64}, Union{Nothing, Float64}}
+    # of the parts' results.
+    N = typeof(d)
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), KeepForm()))), N)) == [Tuple{N, Nothing}]
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), ShiftScale()))), N)) == [Tuple{N, Union{Nothing, Float64}}]
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((KeepForm(), ToPoint()))), N)) == [Tuple{PointMass{Float64}, Nothing}]
+    @test Base.return_types(constrain_form_logscale, (typeof(CompositeFormConstraint((ShiftScale(), KeepForm(), ShiftScale()))), N)) == [Tuple{N, Union{Nothing, Float64}}]
 
-    # Julia 1.11 and later can reflect on the generated method itself, so there every composite's
-    # type is checked on the constraint directly: the form exactly, and the normaliser as a number
-    # only where a part gives one
+    # a longer composite that changes the form: its normaliser is `nothing`, since a part changes
+    # the form without one; Julia 1.11 and later infer that, and 1.10 keeps the small `Union`.
+    longer = CompositeFormConstraint((KeepForm(), ShiftScale(), ToPoint(), KeepForm()))
+    @test only(Base.return_types(constrain_form_logscale, (typeof(longer), N))) <: Tuple{PointMass{Float64}, Union{Nothing, Float64}}
     if VERSION >= v"1.11"
-        N = typeof(d)
-        expected = (
-            (KeepForm(), KeepForm()) => Tuple{N, Nothing},
-            (KeepForm(), ShiftScale()) => Tuple{N, Union{Nothing, Float64}},
-            (KeepForm(), ToPoint()) => Tuple{PointMass{Float64}, Nothing},
-            (ShiftScale(), KeepForm(), ShiftScale()) => Tuple{N, Union{Nothing, Float64}},
-            (KeepForm(), ShiftScale(), ToPoint(), KeepForm()) => Tuple{PointMass{Float64}, Nothing},
-        )
-        for (constraints, T) in expected
-            composite = CompositeFormConstraint(constraints)
-            @test Base.return_types(constrain_form_logscale, (typeof(composite), N)) == [T]
-        end
+        @test Base.return_types(constrain_form_logscale, (typeof(longer), N)) == [Tuple{PointMass{Float64}, Nothing}]
     end
 end
 
