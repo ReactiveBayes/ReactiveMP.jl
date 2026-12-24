@@ -369,6 +369,25 @@ end
     end
 end
 
+@testitem "resolve_dependencies reads a declaration, or the default scheme without one" tags = [:nodes] setup = [DependencySchemeNodes] begin
+    using MessagePassingRulesBase
+    import ReactiveMP: resolve_dependencies, declared_dependencies, default_dependencies
+    N = DependencySchemeNodes
+
+    @test Base.ispublic(ReactiveMP, :resolve_dependencies) skip = VERSION < v"1.11"
+    y, x, a, W = randomvar(), randomvar(), randomvar(), randomvar()
+    node = factornode(N.Transition, [(:y, y), (:x, x), (:a, a), (:W, W)], ((:y, :x), (:a,), (:W,)))
+    spec = MessagePassingRulesBase.dependencies_spec(N.Transition, N.TransitionVMP())
+    for (i, interface) in enumerate(getinterfaces(node))
+        @test resolve_dependencies(node, nothing, i, interface) == default_dependencies(node, i)
+        @test resolve_dependencies(node, spec, i, interface) == declared_dependencies(node, spec, interface)
+    end
+    # The declaration adds the marginal of `a` itself, a variable, to the inputs of its message.
+    _, (labels, sources) = resolve_dependencies(node, spec, 3, getinterfaces(node)[3])
+    @test :a in labels && sources[findfirst(==(:a), labels)] === a
+    @test :a ∉ first(last(resolve_dependencies(node, nothing, 3, getinterfaces(node)[3])))
+end
+
 @testitem "input_names folds a group's members into one input" tags = [:nodes] begin
     import ReactiveMP: input_names, GroupMember, GroupInputs, rule_messages, rule_marginals
 

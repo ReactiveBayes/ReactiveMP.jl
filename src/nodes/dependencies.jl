@@ -293,6 +293,33 @@ function planned_dependencies(factornode, spec, iindex, interface)
     return decode_dependencies(factornode, cached)
 end
 
+"""
+    ReactiveMP.resolve_dependencies(factornode, spec, iindex::Int, interface) -> ((labels, interfaces), (labels, sources))
+
+What the message out of `interface` is computed from: [`ReactiveMP.declared_dependencies`](@ref)
+under a declaration `spec`, and [`ReactiveMP.default_dependencies`](@ref) without one. The
+engine subscribes a rule to these inputs when it activates the node, and this function reads
+them without activating anything.
+
+# Arguments
+
+- `factornode`: a [`FactorNode`](@ref).
+- `spec`: the [`DependenciesSpec`](@extref MessagePassingRulesBase.DependenciesSpec) of the
+  node's algorithm, or `nothing` for the default scheme.
+- `iindex`: the position of `interface` in [`getinterfaces`](@ref)`(factornode)`.
+- `interface`: the interface the message leaves through.
+
+# Returns
+
+The message dependencies and the marginal dependencies, each as `(labels, sources)`. The source
+of a message is an interface, whose inbound message the rule reads. The source of a marginal is
+a [`ReactiveMP.FactorNodeLocalMarginal`](@ref), or a variable where the declaration asks for the
+variable's own marginal.
+
+# Throws
+
+- `ArgumentError` where [`ReactiveMP.declared_dependencies`](@ref) does.
+"""
 resolve_dependencies(factornode, spec, iindex, interface) =
     spec === nothing ? default_dependencies(factornode, iindex) : declared_dependencies(factornode, spec, interface)
 
