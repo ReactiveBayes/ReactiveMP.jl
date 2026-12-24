@@ -127,6 +127,24 @@ annotations, diagnostics, services, a rule fallback and log scales, described on
 ReactiveMP.activate!(::FactorNode, ::ReactiveMP.FactorNodeActivationOptions)
 ```
 
+### [Inputs of a message](@id lib-node-inputs)
+
+[`ReactiveMP.resolve_dependencies`](@ref) tells you what a message is computed from, without
+activating the node. A tool can use it to find messages that wait for each other. The `Gaussian`
+node declares no dependencies, so the declaration is `nothing`:
+
+```@example nodes
+messages, marginals = ReactiveMP.resolve_dependencies(likelihood, nothing, 2, getinterfaces(likelihood)[2])
+(messages = first(messages), marginals = first(marginals))
+```
+
+The message towards `μ`, the second interface, needs the messages on `out` and `v`, and no
+marginal, because the three interfaces are in one cluster.
+
+```@docs
+ReactiveMP.resolve_dependencies
+```
+
 The [Internals](@ref internals-dependencies) page describes how the engine chooses and labels a
 node's inputs.
 

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `ReactiveMP.resolve_dependencies` is public and documented. It gives the inputs of a node's
+  outbound message, for a declaration of dependencies or for the default scheme, without
+  activating the node.
+
 ## [7.1.2] - 2026-12-21
 
 ### Changed
