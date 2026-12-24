@@ -529,7 +529,8 @@ nodes and rules from the packages run as before.
 
 ---
 
-[Unreleased]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.2...HEAD
+[Unreleased]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.2.0...HEAD
+[7.2.0]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.2...v7.2.0
 [7.1.2]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.1...v7.1.2
 [7.1.1]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/ReactiveBayes/ReactiveMP.jl/compare/v7.0.3...v7.1.0
